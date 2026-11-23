@@ -190,7 +190,8 @@ Use this alongside `ios-guidelines.md` and `android-guidelines.md` — those def
 **Common over-declarations:**
 - `READ_EXTERNAL_STORAGE` (deprecated on Android 13+; use `READ_MEDIA_IMAGES`)
 - `WRITE_EXTERNAL_STORAGE` (not needed on Android 11+)
-- `READ_CONTACTS` (use Contact Picker instead — Play policy update Apr 2026)
+- `READ_CONTACTS` (use Contact Picker instead; Play declaration required for API 37+ targets from Jan 27, 2027)
+- `ACCESS_FINE_LOCATION` from `expo-location` when coarse is enough (Play location declaration from Jan 27, 2027; block it via `android.blockedPermissions`)
 - `MANAGE_EXTERNAL_STORAGE` (restricted; needs Play declaration)
 
 **Fail:** Play Store rejection or Data Safety mismatch.
@@ -200,7 +201,10 @@ Use this alongside `ios-guidelines.md` and `android-guidelines.md` — those def
 | Permission | Declaration required |
 |------------|----------------------|
 | `READ_SMS`, `SEND_SMS`, `RECEIVE_SMS` | SMS/Call Log Declaration |
-| `READ_CALL_LOG`, `WRITE_CALL_LOG` | SMS/Call Log Declaration (phone-call verification no longer allowed, Jul 2026) |
+| `READ_CALL_LOG`, `WRITE_CALL_LOG` | SMS/Call Log Declaration (phone-call verification not permitted from Jan 27, 2027) |
+| `ACCESS_FINE_LOCATION` | Location declaration justifying why coarse / location button isn't enough (from Jan 27, 2027) |
+| `READ_CONTACTS` (API 37+ target) | Contacts declaration (from Jan 27, 2027) |
+| `ACCESS_LOCAL_NETWORK` (API 37+ target), `MANAGE_CONTACTS` | Local Network / Manage Contacts declarations (from Aug 25, 2027) |
 | `MANAGE_EXTERNAL_STORAGE` | All Files Access Declaration |
 | `ACCESS_BACKGROUND_LOCATION` | Location Declaration |
 | `READ_MEDIA_IMAGES` + `READ_MEDIA_VIDEO` (when Photo Picker insufficient) | Photo and Video Permissions Declaration |
@@ -295,7 +299,7 @@ When these packages are present, trigger specific compliance checks:
 | `expo-task-manager` background location | Android FGS location declaration |
 | `expo-notifications` | iOS UNUserNotification opt-in + Android POST_NOTIFICATIONS |
 | `expo-camera`, `expo-image-picker` | iOS permission strings + Android Photo Picker preference |
-| `expo-contacts` | iOS 5.1.1 + Android Contact Picker (Apr 2026) |
+| `expo-contacts` | iOS 5.1.1 + Android Contact Picker (declaration for API 37+ from Jan 27, 2027) |
 | `expo-health-connect`, `expo-health-kit` | Health Apps Declaration both platforms |
 | `react-native-webview` | Apple 4.7 (third-party software), Google minimum-functionality |
 

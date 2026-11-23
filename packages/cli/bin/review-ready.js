@@ -81,9 +81,11 @@ function main() {
   if (opts.help) return void process.stdout.write(HELP);
   if (opts.version) return void process.stdout.write(require("../package.json").version + "\n");
 
+  // One clock for both sides of a --base diff, so a deadline can't flip between them.
+  const now = new Date();
   let result;
   try {
-    result = scan(opts.dir, { category: opts.category });
+    result = scan(opts.dir, { category: opts.category, now });
   } catch (e) {
     process.stderr.write("review-ready: " + (e && e.message ? e.message : String(e)) + "\n");
     process.exit(2);
@@ -91,7 +93,7 @@ function main() {
 
   // PR / diff mode — narrow to newly-introduced issues.
   if (opts.base) {
-    const base = scanBaseRef(opts.dir, opts.base, { category: opts.category });
+    const base = scanBaseRef(opts.dir, opts.base, { category: opts.category, now });
     if (base.ok) {
       result = applyDiff(result, base.result);
     } else if (!opts.json) {

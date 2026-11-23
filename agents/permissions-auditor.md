@@ -65,7 +65,11 @@ For each detected restricted permission, output an INFO/HIGH item reminding the 
 | Permission detected | Declaration form |
 |---------------------|------------------|
 | `READ_SMS` / `SEND_SMS` etc. | SMS/Call Log Permissions Declaration |
-| `READ_CALL_LOG` used for missed-call / flash-call phone verification | **Not allowed since Jul 15, 2026 → BLOCKER.** Remove; use SMS Retriever API or the Digital Credentials API |
+| `READ_CALL_LOG` used for missed-call / flash-call phone verification | **Not a permitted use from Jan 27, 2027.** HIGH before that date, BLOCKER on or after. Remove; use SMS Retriever, SMS User Consent API, or the Digital Credentials API |
+| `ACCESS_FINE_LOCATION` | Location declaration from Jan 27, 2027 (justify why coarse location or the location button isn't enough). MEDIUM if only city-level features use it |
+| `READ_CONTACTS` | Contacts declaration for API 37+ targets from Jan 27, 2027; use the Android Contact Picker otherwise |
+| `MANAGE_CONTACTS` | Manage Contacts declaration (Aug 25, 2027); otherwise `Intent.ACTION_INSERT` / `ACTION_EDIT` |
+| `ACCESS_LOCAL_NETWORK` | Local Network declaration for API 37+ targets (Aug 25, 2027); otherwise `NsdManager` / device picker |
 | `MANAGE_EXTERNAL_STORAGE` | All Files Access Declaration |
 | `ACCESS_BACKGROUND_LOCATION` | Location Permissions Declaration |
 | `READ_MEDIA_IMAGES` (without Photo Picker) | Photo and Video Permissions Declaration |
@@ -74,12 +78,12 @@ For each detected restricted permission, output an INFO/HIGH item reminding the 
 | `READ_HEALTH_DATA_*` | Health Apps Declaration + Verified Org Account |
 | `BIND_VPN_SERVICE` | VPN Service Policy compliance |
 
-**Severity:** HIGH (cannot ship without declaration; Play Console will block)
+**Severity:** HIGH (cannot ship without declaration; Play Console will block). For the 2027-dated rows, report INFO with the date if the project still targets API ≤ 36 and the deadline hasn't passed.
 
 ### Check 3 — Foreground Service Types
 Find all `<service>` declarations in `AndroidManifest.xml` with `foregroundServiceType` attribute. For each:
 - Verify matching permission is declared (`FOREGROUND_SERVICE_LOCATION` for `location` type, etc.)
-- Note: geofencing is NOT an approved FGS use case (April 2026 update) — flag if `location` type is used for geofencing only
+- Note: geofencing is NOT an approved FGS use case (April 2026 update, deadline Jan 27, 2027) — flag if `location` type is used for geofencing only
 
 Also detect Expo plugins that imply FGS usage:
 - `expo-task-manager` + `expo-location` background → FGS location

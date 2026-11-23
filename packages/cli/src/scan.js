@@ -22,7 +22,7 @@ const RULES = {
 // severity model and react-doctor's "errors weigh more than warnings".
 const SCORE_WEIGHT = { BLOCKER: 25, HIGH: 10, MEDIUM: 4, LOW: 1, INFO: 0 };
 
-function buildContext(detected) {
+function buildContext(detected, today) {
   const appConfig = parse.readAppConfig(detected);
 
   const manifestRaw = detected.androidManifestPath ? parse.readText(detected.androidManifestPath) : null;
@@ -45,7 +45,29 @@ function buildContext(detected) {
     source,
     rel: (p) => (p ? path.relative(detected.root, path.resolve(detected.root, p)) || path.basename(p) : ""),
     lineOfKey: parse.lineOfKey,
+    today,
   };
+}
+
+const pad = (n) => String(n).padStart(2, "0");
+
+/**
+ * Policy deadlines are calendar dates, so compare against the local calendar
+ * day. A bare "YYYY-MM-DD" is taken as that local day, not UTC midnight.
+ * @returns {{ at: Date, today: string }}
+ */
+function resolveNow(now) {
+  if (now == null) now = new Date();
+  let at;
+  const m = typeof now === "string" && /^(\d{4})-(\d{2})-(\d{2})$/.exec(now);
+  if (m) {
+    at = new Date(+m[1], +m[2] - 1, +m[3]);
+    if (at.getMonth() !== +m[2] - 1 || at.getDate() !== +m[3]) at = new Date(NaN);
+  } else {
+    at = now instanceof Date ? now : new Date(now);
+  }
+  if (isNaN(at)) throw new TypeError(`invalid "now" date: ${String(now)}`);
+  return { at, today: `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}` };
 }
 
 function computeScore(counts) {
@@ -56,11 +78,13 @@ function computeScore(counts) {
 
 /**
  * @param {string} root project directory
- * @param {{category?: string|null}} [opts]
+ * @param {{category?: string|null, now?: Date|string}} [opts] `now` pins the date for deadline-aware checks;
+ *   pass the same value to every scan that will be diffed.
  */
 function scan(root, opts = {}) {
+  const { at, today } = resolveNow(opts.now);
   const detected = detect(root);
-  const scannedAt = new Date().toISOString();
+  const scannedAt = at.toISOString();
 
   const base = {
     project: detected.projectName,
@@ -95,7 +119,7 @@ function scan(root, opts = {}) {
       auto_fixable: false,
     });
   } else {
-    const ctx = buildContext(detected);
+    const ctx = buildContext(detected, today);
     const selected = opts.category
       ? { [opts.category]: RULES[opts.category] }
       : RULES;

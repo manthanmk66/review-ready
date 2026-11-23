@@ -1,7 +1,7 @@
 # Apple App Store Review Guidelines — Plugin Knowledge Base
 
 **Source:** https://developer.apple.com/app-store/review/guidelines/
-**Captured:** 2026-05-19 · **Revised:** 2026-10-12 (Feb 6 + Jun 8, 2026 guideline updates, Xcode 26 SDK gate, new age ratings)
+**Captured:** 2026-05-19 · **Revised:** 2026-11-23 (Feb 6, Jun 8 + Oct 16, 2026 guideline updates, Xcode 26 SDK gate, iOS 27 SDK gate for Apr 2027, age rating descriptors)
 **Purpose:** Structured reference for a Claude Code plugin that scans iOS/macOS apps for App Store compliance issues.
 
 For each guideline:
@@ -44,9 +44,10 @@ For each guideline:
 
 ## 1.1.4 Pornographic / Sexual Content
 **Rule:** Overtly sexual or pornographic material... This includes "hookup" apps and other apps that may include pornography or be used to facilitate prostitution, or human trafficking and exploitation.
+**Nudification (Oct 16, 2026):** Apple's guidance names apps that "generate nudity or sexually explicit imagery, such as 'nudification' apps that create sexually explicit images of real individuals without their consent" as pornographic material. Revealing that capability only after approval is bait-and-switch and falls under 2.5.19.
 **Auto-checkable:** Partial
-**What to check:** Age rating in `App Store Connect` metadata vs content; presence of adult-content SDKs.
-**Fix:** Remove explicit content or distribute via 17+ rating with proper moderation.
+**What to check:** Age rating in `App Store Connect` metadata vs content; presence of adult-content SDKs; image-generation or face-swap / "undress" / "remove clothes" features that take a photo of a real person as input → BLOCKER.
+**Fix:** Remove explicit content or distribute via 18+ rating with proper moderation. Nudification of real people has no fix other than removal.
 
 ## 1.1.5 Inflammatory Religious Commentary
 **Rule:** Inflammatory religious commentary or inaccurate or misleading quotations of religious texts.
@@ -73,8 +74,10 @@ For each guideline:
 ## 1.2 User-Generated Content
 **Rule:** Apps with user-generated content or social networking services must include: (a) method for filtering objectionable material, (b) mechanism to report offensive content with timely response, (c) ability to block abusive users, (d) published contact information. Apps "used primarily for pornographic content, Chatroulette-style experiences, **random or anonymous chat**, objectification of real people (e.g. "hot-or-not" voting), making physical threats, or bullying do not belong on the App Store and may be removed without notice" (random/anonymous chat added Feb 6, 2026).
 **Developer responsibility (added Jun 8, 2026):** "It is your responsibility to remove content that violates this guideline, your terms of service, or your community standards." If Apple finds such content it asks for removal plus a compliance plan; the app may be pulled until improvements are shown, and egregious or repeated behavior can remove the app and the developer account.
+**Scope and safeguards (Oct 16, 2026):** 1.2 now names the content and app types it covers: apps that let users "create, generate, upload, share, or otherwise contribute content", which "includes social media, user-generated content platforms, and AI content creation apps", and lists **nonconsensual intimate imagery** (including AI-generated) alongside IP infringement and anonymous bullying as content apps must prevent and remove. "Developers who fail to implement appropriate safeguards or fail to remediate identified violations after notice may be considered in violation of the Developer Code of Conduct" (5.6), which puts the developer account at risk, not only the app.
 **Auto-checkable:** Partial
 **What to check:**
+- AI image/video generation or editing features: input and output safety filtering, a report path for generated content, and a block on generating sexual imagery of real people. Generation with no moderation layer → HIGH.
 - Presence of "Report" UI action in source (`reportUser`, `reportContent`, `flag`).
 - Presence of "Block user" function.
 - Contact info in `App Store Connect` Support URL.
@@ -201,7 +204,7 @@ For each guideline:
 **Rule:** Metadata, privacy info, description, screenshots, previews must accurately reflect app's core experience and be up-to-date.
 
 ## 2.3.1 Hidden Features / Misleading Marketing
-**Rule (a):** No hidden, dormant, or undocumented features. All new features must be described in Notes for Review. No misleading marketing (e.g., iOS virus/malware scanners) or false pricing.
+**Rule (a):** All new features must be described in Notes for Review. (The hidden / dormant / undocumented features rule moved to **2.5.19** on Oct 16, 2026.) No misleading marketing (e.g., iOS virus/malware scanners) or false pricing.
 **Rule (b):** Egregious or repeated dishonesty → removal from Developer Program.
 **Auto-checkable:** Partial
 **What to check:**
@@ -232,10 +235,12 @@ For each guideline:
 
 ## 2.3.6 Age Rating
 **Rule:** Answer the age rating questions in App Store Connect honestly so the app aligns with parental controls. Since **Jan 31, 2026** the App Store uses the new rating tiers (**4+, 9+, 13+, 16+, 18+**) and new questions (in-app controls, capabilities such as UGC/messaging/AI chat, medical or wellness topics, violent themes). Apps that hadn't answered the new questionnaire get submission interruptions.
+**Social media questions (Jul 9, 2026):** answers about social media capabilities are required for new apps and updates since **September 2026**.
+**New content descriptors (Nov 2, 2026):** from **Nov 16, 2026** the questionnaire asks about **Shared Location** and **Dating and Relationships**. Every app must have both answered by **Jan 12, 2027**. Apps with Dating and Relationships get a **minimum 18+** rating (Brazil: A16 for Shared Location, A18 for Dating and Relationships).
 **Age assurance (INFO):** US state App Store Accountability Acts (Texas in effect after the 5th Circuit stay, Utah and Louisiana phasing in) require apps to honor age signals from the store. Apple exposes these via the **Declared Age Range** API (iOS 26+); Google via **Play Age Signals**. Flag as INFO for apps with UGC, chat, dating, or 13+/16+/18+ content.
 **Auto-checkable:** Partial
-**What to check:** Declared age rating vs content scan (violence/sex/gambling references); media warnings.
-**Fix:** Update age rating answers.
+**What to check:** Declared age rating vs content scan (violence/sex/gambling references); media warnings. Location sharing between users (live location, friend maps, `startUpdatingLocation` feeding a share/send API) → answer Shared Location. Matching, swiping, dating profiles → Dating and Relationships, and expect 18+; a dating app still rated below 18+ after Jan 12, 2027 → HIGH.
+**Fix:** Update age rating answers in App Store Connect before Jan 12, 2027.
 
 ## 2.3.7 App Name / Keywords / Subtitle
 **Rule:** Unique app name (≤30 characters), no trademarked or popular-app keywords, no prices/terms in name/subtitle.
@@ -278,6 +283,10 @@ For each guideline:
 **Rule:** Event metadata must be accurate and pertain to event itself. Event must happen at times/dates selected. Deep link must direct to proper destination. Monetization must follow Section 3.
 **Auto-checkable:** Partial
 **What to check:** Event deep-link URL handling resolves correctly.
+
+## 2.3.14 Creative Assets (new, Oct 16, 2026)
+**Rule:** New guideline covering the creative assets shown on the App Store product page (follows Apple's Aug 5, 2026 "new creative assets on the App Store" notice). Assets must follow the same accuracy rules as screenshots and previews (2.3.3, 2.3.4).
+**Auto-checkable:** No (store asset review). Read the current guideline text before advising on specifics.
 
 ## 2.4 Hardware Compatibility
 
@@ -344,6 +353,7 @@ For each guideline:
 
 ### 2.5.1-SDK Upload Minimums (App Store Connect, not a review guideline)
 **Rule:** Since **Apr 28, 2026**, uploads must be built with **Xcode 26+** against the **iOS / iPadOS 26 SDK** (tvOS, visionOS, watchOS 26 likewise). Since **Sep 9, 2026**, iOS/iPadOS uploads must have a deployment target of **iOS 13 or later**. Older builds fail binary validation at upload, before review.
+**Next gate (announced Sep 9, 2026):** starting **April 2027**, uploads must be built with the **iOS & iPadOS 27 SDK** or later (tvOS, visionOS, watchOS 27 likewise). Also from April 2027, submissions must include **iPhone Duo screenshots** (Oct 5, 2026 notice). Flag both as INFO now; they become upload/submission blockers in April 2027.
 **Auto-checkable:** Partial
 **What to check:**
 - Expo: SDK 54+ builds on an Xcode 26 EAS image by default. SDK ≤ 53 needs `"image"` in `eas.json > build.<profile>.ios` set to an Xcode 26 image (or `"latest"`), and the native deps must compile on Xcode 26.
@@ -479,6 +489,16 @@ For each guideline:
 - Interstitial close button hit-target ≥ 44pt.
 - "Report ad" UI present.
 
+### 2.5.19 Hidden, Dormant, or Undocumented Features (new, Oct 16, 2026)
+**Rule:** "Don't include any hidden, dormant, or undocumented features in your app; your app's functionality should be clear to end users and App Review. Attempting to hide undocumented features in your app binary, such as through code obfuscation or other methods, is grounds for removal of your app from the App Store and termination of your developer account." Moved out of 2.3.1. Apple's announcement frames it as the rule against apps "misrepresenting what they do during the App Review process and then changing after approval" (bait-and-switch), with removal from the App Store and the Developer Program as the penalty.
+**Auto-checkable:** Partial
+**What to check:**
+- Remote-config or server flags that unlock whole features absent from review notes (`remoteConfig.getBoolean('enable_*')`, LaunchDarkly / Firebase / Statsig flags gating screens, `isReviewMode`, `reviewer`, date-gated `if (Date.now() > ...)` feature switches).
+- Code that detects App Review (`sandboxReceipt`, TestFlight / sandbox checks, Cupertino IP or region checks) to change behavior → BLOCKER.
+- Obfuscated or encrypted JS bundles / string tables hiding feature names.
+**Common rejection example:** App passes review as a photo editor, then a remote flag turns on a nudification or gambling feature.
+**Fix:** Ship every feature visible to review, describe flag-gated features in App Review notes, remove review-detection logic.
+
 ---
 
 # SECTION 3 — BUSINESS
@@ -500,7 +520,7 @@ For each guideline:
 **Fix:** Move digital-content unlocks to StoreKit IAP.
 
 ### 3.1.1(a) Link to Other Purchase Methods
-**Rule:** Apps in specific regions may use StoreKit External Purchase Link Entitlements; music streaming apps in specific regions may use Music Streaming Services Entitlements. US storefront does not require entitlements. Outside permitted entitlements/storefronts, no buttons/external links/CTAs to non-IAP purchasing.
+**Rule:** Apps in specific regions may use StoreKit External Purchase Link Entitlements, which since Oct 16, 2026 also cover music streaming apps (the separate Music Streaming Services Entitlements bullet was folded in). Links may go to a permitted destination. US storefront does not require entitlements. Outside permitted entitlements/storefronts, no buttons/external links/CTAs to non-IAP purchasing.
 **Auto-checkable:** Yes
 **What to check:**
 - Entitlements: `com.apple.developer.storekit.external-purchase`, `com.apple.developer.storekit.external-link.account`, `com.apple.developer.storekit.external-purchase-link`.
@@ -833,7 +853,7 @@ Another login service NOT required if:
 
 # SECTION 5 — LEGAL
 
-**Rule (intro):** Apps must comply with all legal requirements in any location where you make them available. Apps that solicit, promote, or encourage criminal or reckless behavior will be rejected.
+**Rule (intro):** Apps must comply with all legal requirements in any location where you make them available. Apps that solicit, promote, or encourage criminal or reckless behavior will be rejected. Since **Oct 16, 2026**: apps found to facilitate **human trafficking and/or the exploitation of children** are removed from the App Store **and blocked from alternative distribution** (EU marketplaces, web distribution).
 
 ## 5.1 Privacy
 

@@ -16,7 +16,7 @@ You audit **app metadata and configuration** — the stuff that gets caught at u
 4. **App icon spec** — 1024×1024 RGB PNG no alpha (iOS); 512×512 PNG no transparency (Play); adaptive icon (Android)
 5. **Encryption Export Compliance** — `ITSAppUsesNonExemptEncryption` answer
 6. **Sign in with Apple** (Apple 4.8) — required if third-party login or proprietary account
-7. **Target SDK level** — Android 16 / API 36 (since Aug 31, 2026); iOS built with Xcode 26 / iOS 26 SDK (since Apr 28, 2026)
+7. **Target SDK level** — Android 16 / API 36 (since Aug 31, 2026); iOS built with Xcode 26 / iOS 26 SDK (since Apr 28, 2026), iOS 27 SDK from April 2027
 8. **64-bit & 16 KB page support** (Android)
 9. **Adaptive icon** (Android)
 10. **Universal Links / Associated Domains** — proper config if deep links present
@@ -146,7 +146,9 @@ Must be ≥ 36 for new apps and updates since Aug 31, 2026 (Wear OS / Automotive
 - **Build SDK:** since Apr 28, 2026, App Store Connect rejects uploads not built with Xcode 26 / iOS 26 SDK. Expo SDK 54+ uses an Xcode 26 EAS image by default; for SDK ≤ 53 check `eas.json > build.production.ios.image` (needs an Xcode 26 image or `"latest"`). Bare projects: check CI config for a pinned Xcode < 26.
 - **Deployment target:** `ios.deploymentTarget` in `expo-build-properties` or `IPHONEOS_DEPLOYMENT_TARGET` in pbxproj. Apple's floor is iOS 13 (since Sep 9, 2026); React Native 0.76+ already requires 15.1.
 
-**Severity:** HIGH if Expo SDK ≤ 53 with no Xcode 26 image (upload fails before review); MEDIUM if deployment target < 13.
+- **Next gate:** from April 2027 uploads need the iOS / iPadOS 27 SDK, and submissions need iPhone Duo screenshots. Report as INFO until then.
+
+**Severity:** HIGH if Expo SDK ≤ 53 with no Xcode 26 image (upload fails before review); MEDIUM if deployment target < 13; INFO for the April 2027 gate.
 
 ### Check 9 — 64-bit & 16 KB page support (Android)
 - `abiFilters` should include `arm64-v8a` (and ideally `x86_64`)
@@ -223,6 +225,16 @@ Detect signals that the app is business-only:
 If the app name, description, or primary feature puts it in a category Apple now names as "well established" — **dating, flashlight, sound effects / soundboard, wallpaper, simple timer, fortune telling** (horoscope, tarot) — Apple won't accept new submissions "unless they offer a meaningfully different or improved experience", and may remove existing ones that aren't updated or don't attract customers. Drinking games, Kama Sutra, fart and burp apps are called low-effort outright.
 
 **Severity:** HIGH for a new submission in a named category (state the differentiator in App Review Notes and the first screenshot); INFO for an existing live app (keep it updated). Also flag several apps built from one template with near-identical bundle IDs under 4.3(a).
+
+### Check 17 — Apple 2.5.19 hidden / dormant features (Oct 16, 2026)
+Look for features that review can't see: remote-config or feature-flag gates around whole screens (`remoteConfig`, LaunchDarkly, Statsig, Firebase flags named `enable_*`), date-gated switches, and any code that detects App Review or sandbox / TestFlight receipts to change behavior. Apple removes these apps and can terminate the developer account.
+
+**Severity:** BLOCKER for review-detection logic or a flag that unlocks content the app's metadata doesn't describe; MEDIUM for ordinary rollout flags (tell the user to list them in App Review Notes).
+
+### Check 18 — Age rating questionnaire (Apple 2.3.6, Nov 2026 descriptors)
+From Nov 16, 2026 App Store Connect asks about **Shared Location** and **Dating and Relationships**; every app must answer by **Jan 12, 2027**. Dating apps get a minimum **18+** rating. Detect dating signals (swipe / match / profile-discovery code, `dating` in name or description) and user-to-user location sharing (live location sent to other users, friend maps).
+
+**Severity:** HIGH for a dating app whose config or listing suggests a rating below 18+; INFO reminder to answer both new questions before Jan 12, 2027.
 
 ## Output format
 

@@ -238,7 +238,9 @@ Trigger if the app posts user content or has chat (`stream-chat-*`, `sendbird`, 
 - Apple: since Jun 8, 2026 the developer must actually remove violating content; a report button with no takedown path behind it is not enough.
 - **Random / anonymous stranger chat as the core feature** (`randomMatch`, "next stranger", no persistent identity): Apple says these apps "do not belong on the App Store" (1.2, Feb 2026). Google restricts them under Age-Restricted Content and Child Safety from Aug 26, 2026 and bars them from targeting children.
 
-**Severity:** BLOCKER for random/anonymous stranger chat as the core feature (Apple); HIGH for UGC/chat without report + block; MEDIUM if report/block exist but no moderation or takedown path is visible.
+- **AI image / video generation (Apple 1.2 + 1.1.4, Oct 16, 2026):** 1.2 now names AI content creation apps and nonconsensual intimate imagery explicitly. Flag photo-of-a-person → generated image features (face swap, "undress", body edit) and check for prompt and output safety filtering plus a report path. Apps that fail to put safeguards in place or don't fix violations after notice risk a Developer Code of Conduct violation, which reaches the whole account.
+
+**Severity:** BLOCKER for random/anonymous stranger chat as the core feature (Apple) and for any nudification of real people; HIGH for UGC/chat without report + block, and for AI image generation of real people with no visible safety filter; MEDIUM if report/block exist but no moderation or takedown path is visible.
 
 ## Output format
 

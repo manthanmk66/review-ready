@@ -7,7 +7,7 @@
   <a href="https://cursor.com/marketplace"><img src="https://img.shields.io/badge/Cursor-plugin-0B1A22?labelColor=19C2B5" alt="Cursor plugin"></a>
   <a href="https://developers.openai.com/codex/plugins"><img src="https://img.shields.io/badge/Codex-plugin-0B1A22?labelColor=19C2B5" alt="Codex plugin"></a>
   <a href="packages/cli"><img src="https://img.shields.io/badge/npx-review--ready--cli-0B1A22?labelColor=2FC56A" alt="npx review-ready-cli"></a>
-  <img src="https://img.shields.io/badge/policies-Oct%202026-0B1A22?labelColor=2FC56A" alt="Policies current as of October 2026">
+  <img src="https://img.shields.io/badge/policies-Nov%202026-0B1A22?labelColor=2FC56A" alt="Policies current as of November 2026">
   <img src="https://img.shields.io/badge/license-MIT-0B1A22?labelColor=7FA0AD" alt="MIT license">
 </p>
 
@@ -130,9 +130,9 @@ Add `review-ready-report.html` to `.gitignore` if you don't want to commit the r
 
 | Source | Current as of |
 |---|---|
-| Apple App Review Guidelines | June 8, 2026 revision (4.3 spam rewrite, 1.2 anonymous chat, 4.5.3 Live Activities) |
-| Apple upload requirements | Xcode 26 / iOS 26 SDK (Apr 28, 2026), iOS 13 minimum deployment target (Sep 9, 2026), new age ratings (Jan 31, 2026) |
-| Google Play Developer Policy | July 15, 2026 announcement (call log verification, anonymous chat, developer verification, third-party AI) |
+| Apple App Review Guidelines | October 16, 2026 revision (2.5.19 hidden features, 1.2 AI content and intimate imagery, Section 5), on top of June 8 (4.3 spam rewrite) |
+| Apple upload requirements | Xcode 26 / iOS 26 SDK (Apr 28, 2026), iOS 13 minimum deployment target (Sep 9, 2026), new age ratings (Jan 31, 2026), Shared Location and Dating descriptors (due Jan 12, 2027), iOS 27 SDK (April 2027) |
+| Google Play Developer Policy | October 29, 2026 announcement (location, contacts, local network, AppFunctions, call log verification), on top of July 15 (anonymous chat, developer verification, third-party AI) |
 | Google Play technical | Target API 36 (Aug 31, 2026), 16 KB page sizes (May 1, 2026) |
 
 The full knowledge base is in [`rules/ios-guidelines.md`](rules/ios-guidelines.md), [`rules/android-guidelines.md`](rules/android-guidelines.md) and [`rules/expo-rules.md`](rules/expo-rules.md). Changes are logged in the [CHANGELOG](CHANGELOG.md).

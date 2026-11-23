@@ -16,11 +16,13 @@ const {
   IOS_STRING_LABEL,
   MODULE_ANDROID_PERMISSIONS,
   RESTRICTED_ANDROID,
+  DATED_ANDROID_POLICIES,
   MEDIA_PERMISSIONS,
   PICKER_USAGE_RE,
   GALLERY_ENUMERATION_RE,
   SPECIFIC_PURPOSE_RE,
 } = require("../data/permission-maps");
+const { resolveTargetSdk } = require("../target-sdk");
 
 const CATEGORY = "permissions";
 
@@ -30,9 +32,13 @@ function run(ctx) {
   const add = (i) => issues.push({ category: CATEGORY, ...i });
 
   checkIosUsageStrings(ctx, add, passed);
-  checkAndroidMedia(ctx, add, passed);
-  checkRestrictedAndroid(ctx, add, passed);
-  checkOverDeclaredStorage(ctx, add);
+  if (ctx.detected.hasAndroid || ctx.detected.isExpo) {
+    const { perms } = resolveAndroidPermissions(ctx);
+    checkAndroidMedia(ctx, perms, add, passed);
+    checkRestrictedAndroid(ctx, perms, add, passed);
+    checkDatedAndroidPolicies(ctx, perms, add);
+    checkOverDeclaredStorage(ctx, perms, add);
+  }
   checkForegroundServices(ctx, add);
 
   return { issues, passed };
@@ -180,10 +186,15 @@ function resolveAndroidPermissions(ctx) {
   return { perms, blocked };
 }
 
+/** File a permission finding points at: app config for Expo-injected or app.json perms, else the manifest. */
+function permFile(ctx, info) {
+  return info.sources.includes("expo-auto") || !ctx.manifestPath
+    ? ctx.rel(ctx.appConfig.path || "app.json")
+    : ctx.rel(ctx.manifestPath);
+}
+
 // ── Android §8.4 — photo/video permissions (the flagship BLOCKER) ──────────────
-function checkAndroidMedia(ctx, add, passed) {
-  if (!ctx.detected.hasAndroid && !ctx.detected.isExpo) return;
-  const { perms } = resolveAndroidPermissions(ctx);
+function checkAndroidMedia(ctx, perms, add, passed) {
   const declaredMedia = MEDIA_PERMISSIONS.filter((p) => perms.has(p));
   if (declaredMedia.length === 0) {
     passed.push("No broad photo/video permission declared (Android §8.4)");
@@ -238,20 +249,17 @@ function checkAndroidMedia(ctx, add, passed) {
 }
 
 // ── Restricted Android permissions needing a Play declaration ───────────────────
-function checkRestrictedAndroid(ctx, add, passed) {
-  if (!ctx.detected.hasAndroid && !ctx.detected.isExpo) return;
-  const { perms } = resolveAndroidPermissions(ctx);
+function checkRestrictedAndroid(ctx, perms, add, passed) {
   let found = 0;
   for (const [name, info] of perms) {
     const decl = RESTRICTED_ANDROID[name];
     if (!decl) continue;
     found++;
-    const viaExpo = info.sources.includes("expo-auto");
     add({
       severity: "HIGH",
       store: "google",
       guideline: "Google Play — Restricted Permissions",
-      file: viaExpo || !ctx.manifestPath ? ctx.rel(ctx.appConfig.path || "app.json") : ctx.rel(ctx.manifestPath),
+      file: permFile(ctx, info),
       line: info.line || undefined,
       title: `Restricted permission ${name} requires a Play Console declaration`,
       description: `${name} is declared${info.modules.length ? ` (via ${[...new Set(info.modules)].join(", ")})` : ""}. Play Console blocks the release until you submit the "${decl}".`,
@@ -262,20 +270,46 @@ function checkRestrictedAndroid(ctx, add, passed) {
   if (found === 0) passed.push("No restricted Android permissions declared");
 }
 
+// ── Permissions with a dated Play policy change ────────────────────────────────
+function checkDatedAndroidPolicies(ctx, perms, add) {
+  let target;
+  for (const [name, info] of perms) {
+    const rule = DATED_ANDROID_POLICIES[name];
+    if (!rule) continue;
+    if (rule.requiresSource && !rule.requiresSource.test(ctx.source.text)) continue;
+    const inForce = ctx.today >= rule.deadline;
+    let binds = inForce;
+    if (rule.minTarget) {
+      if (target === undefined) target = resolveTargetSdk(ctx).effective;
+      binds = inForce && target != null && target >= rule.minTarget;
+    }
+    const sev = rule.severity || { before: "INFO", after: "MEDIUM" };
+    const scope = rule.minTarget ? ` for apps targeting API ${rule.minTarget}+` : "";
+    add({
+      severity: binds ? sev.after : sev.before,
+      store: "google",
+      guideline: `Google Play — ${rule.policy} (${rule.deadline})`,
+      file: permFile(ctx, info),
+      line: info.line || undefined,
+      title: `${name}: Play ${rule.policy} policy ${inForce ? "applies since" : "applies from"} ${rule.deadline}${scope}`,
+      description: `${name} is declared${info.modules.length ? ` (via ${[...new Set(info.modules)].join(", ")})` : ""}. ${rule.detail}`,
+      fix: rule.fix,
+      auto_fixable: false,
+    });
+  }
+}
+
 // ── Over-declared storage permissions ──────────────────────────────────────────
-function checkOverDeclaredStorage(ctx, add) {
-  if (!ctx.detected.hasAndroid && !ctx.detected.isExpo) return;
-  const { perms } = resolveAndroidPermissions(ctx);
+function checkOverDeclaredStorage(ctx, perms, add) {
   const legacy = ["READ_EXTERNAL_STORAGE", "WRITE_EXTERNAL_STORAGE"];
   for (const name of legacy) {
     if (!perms.has(name)) continue;
     const info = perms.get(name);
-    const viaExpo = info.sources.includes("expo-auto");
     add({
       severity: "MEDIUM",
       store: "google",
       guideline: "Google Play — Permissions best practice",
-      file: viaExpo || !ctx.manifestPath ? ctx.rel(ctx.appConfig.path || "app.json") : ctx.rel(ctx.manifestPath),
+      file: permFile(ctx, info),
       line: info.line || undefined,
       title: `Legacy storage permission ${name} likely over-declared`,
       description: `${name} is deprecated on modern target SDKs (READ_* removed in favour of READ_MEDIA_* on SDK 33+, WRITE_* unused on SDK 30+) and can cause a Data Safety mismatch.`,

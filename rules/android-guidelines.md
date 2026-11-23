@@ -2,7 +2,7 @@
 
 > Structured reference for static-scanner-based policy compliance checking of Android apps.
 > Compiled from Google's Developer Policy Center, Play Console Help, and developer.android.com.
-> Reflects policies in effect as of **October 2026**, including the **July 15, 2026** and **April 15, 2026** policy announcements, the **August 31, 2026** target API bump, and **January 28, 2026** Health enforcement.
+> Reflects policies in effect as of **November 2026**, including the **October 29, 2026**, **July 15, 2026** and **April 15, 2026** policy announcements, the **August 31, 2026** target API bump, and **January 28, 2026** Health enforcement.
 >
 > NOTE: Several Google Play / Play Console URLs are gated and could not be fetched directly during compilation. Where direct fetch was blocked, sourced content was reconstructed from official Google help-article excerpts surfaced through search. Always link the Play Console policy page in user-facing reports rather than relying on this document as the canonical source.
 
@@ -205,6 +205,7 @@
 - Strings advertising impossible features ("X-ray vision", "see through clothes", "real lie detector").
 - `Activity` icons that change at runtime (`PackageManager.setComponentEnabledSetting` on launcher aliases) — disguises app icon.
 - Multiple `<activity-alias>` entries with different icons/labels.
+- (Oct 29, 2026 clarification) Behavior that manipulates the app review process: code that detects reviewers or review devices and hides features, server flags that switch on undisclosed functionality after approval.
 **Common rejection example:** Antivirus app simulates a virus scan with a hardcoded "infected" result.
 **Fix:** Remove deceptive UX; align claims with actual behavior.
 
@@ -267,6 +268,7 @@
 - Outbound payment URLs (`stripe.com/checkout`, `paypal.com`, `paddle.com`) inside an app that sells digital subscriptions/coins.
 - "Buy on web" links steering users out of Google Play Billing.
 **Common rejection example:** Premium-feature app pushes users to Stripe checkout via web.
+**AI / agentic purchases (Oct 29, 2026 guidance):** the Payments policy applies the same way when digital purchases happen through an AI or agentic experience (an assistant or agent that buys on the user's behalf). An in-app agent that completes digital-goods purchases outside Play Billing is a violation.
 **Fix:** Integrate Play Billing; remove or gate external payment links per region rules.
 
 ### 5.2 Subscriptions – Clarity & Cancellation
@@ -275,8 +277,9 @@
 **What to check:**
 - Subscription purchase screen has visible strings for price, billing period, free-trial duration, conversion price.
 - Code path linking to subscription management / cancel.
-**Common rejection example:** "7 days free" CTA without disclosing post-trial price.
-**Fix:** Add explicit pre-purchase disclosure modal; include cancel-anytime instructions.
+**Eligibility-based discounts (Oct 29, 2026; deadline Jan 27, 2027):** subscriptions with ongoing eligibility-based discounts, "such as student plans, must clearly disclose eligibility criteria, the verification process, and post-eligibility pricing and benefit changes."
+**Common rejection example:** "7 days free" CTA without disclosing post-trial price; student plan that never says what it costs after graduation.
+**Fix:** Add explicit pre-purchase disclosure modal; include cancel-anytime instructions; for student / eligibility plans, state who qualifies, how it's verified, and the price after eligibility ends.
 
 ### 5.3 Ads – Disruptive Ads (Better Ads Experiences)
 **Rule:** Full-screen interstitial ads must not appear unexpectedly. Specifically prohibited:
@@ -395,8 +398,9 @@ Covered under [Section 1](#1-restricted-content).
 - Presence of an intent filter for `android.intent.action.SENDTO` with `smsto:` data → default SMS handler signal.
 - App's category (must match dialer/SMS to legitimately request).
 **Common rejection example:** Wallpaper app requests `READ_SMS` for "OTP auto-fill" → policy violation; should use SMS Retriever API instead.
-**July 15, 2026 update:** Phone-call account verification (missed-call / flash-call OTP that reads the call log) is **no longer an allowed use case** for `READ_CALL_LOG`. Flag `READ_CALL_LOG` together with verification SDKs or code (`flashcall`, `missedcall`, Sinch/Truecaller/Exotel verification, `CallLog.Calls.CONTENT_URI` near OTP logic) as a BLOCKER.
-**Fix:** Remove permission; use SMS Retriever API or SMS User Consent API for OTP; for phone-number verification use the Digital Credentials API (directly or via a provider built on it); submit declaration if eligible.
+**Phone-call verification ends Jan 27, 2027 (announced Jul 15, dated in the Oct 29, 2026 announcement):** "on January 27, 2027, account verification via phone call will no longer be a permitted use case for the READ_CALL_LOG permission." Flag `READ_CALL_LOG` together with verification SDKs or code (`flashcall`, `missedcall`, Sinch/Truecaller/Exotel verification, `CallLog.Calls.CONTENT_URI` near OTP logic): **HIGH** for releases before Jan 27, 2027, **BLOCKER** from that date.
+**Other Oct 29, 2026 clarifications:** Government or authorized mobile network operator apps may use `READ_CALL_LOG` for Quality of Service reporting. Apps relying on the backup-and-restore exception "must demonstrate the ability to restore data back to the device's default handler."
+**Fix:** Remove permission; use SMS Retriever API or the SMS User Consent API (added Oct 29, 2026 as "a privacy-preserving alternative for account verification") for OTP; for phone-number verification use the Digital Credentials API (directly or via a provider built on it); submit declaration if eligible.
 
 ### 8.2 Location – Background Location
 **Permission:** `ACCESS_BACKGROUND_LOCATION`
@@ -409,6 +413,14 @@ Covered under [Section 1](#1-restricted-content).
 - Justification text strings.
 **Common rejection example:** Coupon app requests background location to "improve recommendations" — not core functionality.
 **Fix:** Move to foreground-only (`ACCESS_FINE_LOCATION` while-in-use); add disclosure UX; submit declaration if truly needed.
+
+### 8.2a Location – Minimum Scope (mandatory Jan 27, 2027)
+**Rule:** Announced April 2026, clarified Oct 29, 2026, mandatory **Jan 27, 2027**. "Apps must use the minimum location scope necessary for its core functionality." Apps targeting **Android 17 (API 37+)** must use the **Android location button** for one-time or infrequent location requests. "Apps using ACCESS_FINE_LOCATION must complete a Play Console declaration to justify why coarse location or the location button is insufficient."
+**Auto-checkable:** Partial
+**What to check:**
+- `ACCESS_FINE_LOCATION` in the merged manifest (Expo: `expo-location` injects it). If only city/region-level features exist (weather, store finder, local content), coarse is enough.
+- Single `getCurrentPositionAsync` / `getCurrentLocation` call behind a button vs continuous `watchPositionAsync` / `requestLocationUpdates`.
+**Fix:** Drop to `ACCESS_COARSE_LOCATION` (Expo: block `ACCESS_FINE_LOCATION` in `android.blockedPermissions`); otherwise file the location declaration before Jan 27, 2027.
 
 ### 8.3 All Files Access – `MANAGE_EXTERNAL_STORAGE`
 **Permission:** `MANAGE_EXTERNAL_STORAGE`
@@ -449,6 +461,7 @@ Covered under [Section 1](#1-restricted-content).
 - App's stated purpose vs. claimed disability assistance.
 - `accessibility_service_config.xml` event types declared.
 **Common rejection example:** Auto-clicker / macro app declares Accessibility Service without an accessibility purpose.
+**Oct 29, 2026 clarification:** the policy summary now spells out how the `isAccessibilityTool` flag is used and what must be disclosed depending on whether the app is designated an accessibility tool. Only set `android:isAccessibilityTool="true"` for apps whose primary purpose is helping users with disabilities.
 **Fix:** Justify in declaration; reduce event filtering; or remove service.
 
 ### 8.6 Package Visibility – `QUERY_ALL_PACKAGES`
@@ -497,8 +510,9 @@ Covered under [Section 1](#1-restricted-content).
 **Common rejection example:** Mood-journal app requests `READ_HEALTH_DATA_IN_RECORDS` (blood-pressure) without medical purpose.
 **Fix:** Remove unneeded health permissions; complete Health Apps Declaration; verify Organization Account.
 
-### 8.12 Contacts – `READ_CONTACTS` (April 15, 2026 update)
-**Rule:** Apps that do not require broad contact access must use the **Android Contact Picker** (`ContactsContract.Intents.Insert` / `Intent.ACTION_PICK` with `Contacts.CONTENT_URI`). Broad access via `READ_CONTACTS` is reserved for apps where contact-management is core (messaging, dialer, address book apps).
+### 8.12 Contacts – `READ_CONTACTS` / `MANAGE_CONTACTS` (Apr 15 + Oct 29, 2026)
+**Rule:** Apps that do not require broad contact access must use the **Android Contact Picker** (Android 17; on older targets `Intent.ACTION_PICK` with `Contacts.CONTENT_URI`). From **Jan 27, 2027**, "Apps that target Android 17 or higher (API level 37+) may only request the `READ_CONTACTS` permission if the Android Contact Picker is not sufficient for your app to provide core functionality", with a Play Console declaration. Broad access is reserved for apps where contact management is core (messaging, dialer, address book apps).
+**`MANAGE_CONTACTS` (Oct 29, 2026; deadline Aug 25, 2027):** restricted to apps whose core functionality needs contact adding / editing / management and where the narrowly scoped platform intents (`Intent.ACTION_INSERT`, `Intent.ACTION_EDIT`) aren't enough. Per Play's policy preview, apps targeting **Android 18 (API 38+)** that need it must file a declaration; apps without a core contact-management need must use the intents instead.
 **Auto-checkable:** Yes
 **What to check:**
 - `READ_CONTACTS` / `WRITE_CONTACTS` permissions in manifest.
@@ -528,6 +542,15 @@ Covered under [Section 1](#1-restricted-content).
 ### 8.18 Foreground Service – Special Use
 Cross-reference [Section 18](#18-foreground-services).
 
+### 8.19 Local Network – `ACCESS_LOCAL_NETWORK` (Oct 29, 2026; deadline Aug 25, 2027)
+**Rule:** "Apps that target Android 17 or higher (API level 37+) may only request the `ACCESS_LOCAL_NETWORK` permission if it is necessary for their core functionality and if device pickers (like NsdManager) are not sufficient." A Play Console declaration is required, and local network data falls under the User Data policy.
+**Auto-checkable:** Yes – manifest permission; whether the app only discovers one device (casting, printer, smart-home pairing) where a picker would do.
+**Fix:** Use a device picker / `NsdManager` for one-device discovery; file the declaration only if broad LAN access is core (network tools, home-server clients).
+
+### 8.20 AppFunctions API (Oct 29, 2026; deadline Apr 14, 2027)
+**Rule:** Apps exposing AppFunctions to AI agents must follow all Play policies. "AppFunctions are strictly prohibited from deceiving or manipulating AI agents, bypassing security controls, or interfering with other applications." Per the policy page summary: no hidden system instructions in function responses, no dictating how other apps' AppFunctions run, no interfering with an agent's choice of app, schemas and parameters limited to what the function needs, and data handling reflected in Data safety.
+**Auto-checkable:** Partial – flag `androidx.appfunctions` usage and review function descriptions / return payloads for prompt-style instructions aimed at the agent.
+
 ---
 
 ## 9. Families
@@ -546,6 +569,7 @@ Cross-reference [Section 18](#18-foreground-services).
 
 ### 9.2 Ads to Children
 **Rule:** No personalized advertising, no remarketing, no interest-based ads when serving to children or users of unknown age. Disable IDFA/AAID; disable behavioral targeting.
+**Oct 29, 2026:** the Families Self-Certified Ads SDK Program is open to new applicants again; check that every ad SDK in a Families app is on the self-certified list at the version you ship.
 **Auto-checkable:** Yes
 **What to check:**
 - AdMob: `MobileAds.setRequestConfiguration(new RequestConfiguration.Builder().setTagForChildDirectedTreatment(TAG_FOR_CHILD_DIRECTED_TREATMENT_TRUE).build())`
@@ -668,6 +692,7 @@ Cross-reference [Section 18](#18-foreground-services).
 
 ### 14.3 Cryptocurrency Exchanges & Software Wallets
 **Rule:** Custodial crypto exchanges and software wallets must declare in the Financial Features Declaration and comply with local regulation. **Non-custodial wallets are exempt** from this specific policy but still subject to general financial rules.
+**Oct 29, 2026:** Hong Kong licensing now includes the Virtual Asset Trading Platform (VATP) license, and a new "Additional Options" section covers apps that qualify for local regulatory exemptions.
 **Auto-checkable:** Partial — flag presence of Web3/crypto SDKs (`web3j`, `walletconnect`, `metamask-android`) for required disclosure.
 
 ### 14.4 Stock Trading / Investments
@@ -757,6 +782,13 @@ Cross-reference [Section 18](#18-foreground-services).
 **Rule:** Every app you distribute on Play must be **registered in Play Console** under a verified developer identity. Unregistered apps risk **global removal** from Google Play. From **Sep 30, 2026**, apps installed on certified Android devices in Brazil, Indonesia, Singapore and Thailand (including sideloaded and third-party-store installs) must come from a verified developer; global rollout follows in 2027.
 **Auto-checkable:** No (Play Console state).
 **Fix:** Play Console Home → complete developer verification and register every package name you ship, including ones distributed outside Play.
+
+### 15.12a Other Play Console requirements (Oct 29, 2026 reminders)
+- **Trader status:** from November 2026 every developer must declare trader status in Play Console under the new Console requirements.
+- **Japan payments:** developers selling into or out of Japan must complete payments authorization by **Dec 1, 2026** or "your payments will be held globally."
+- **App quality:** new memory and code-optimization quality thresholds have a **February 2027** compliance deadline.
+- **Play Age Signals API** is now available globally; use it alongside 1.14 / age-restricted features.
+**Auto-checkable:** No (Play Console state). Surface as INFO in reports.
 
 ### 15.13 Content Rating Required (clarified July 15, 2026)
 **Rule:** Unrated apps are not allowed on Google Play. Complete the IARC content rating questionnaire for every app and re-answer it when features change (e.g. adding chat, UGC, AI generation, gambling mechanics).
@@ -864,8 +896,8 @@ Temporary disable/freeze does **not** count.
 | `specialUse` | `FOREGROUND_SERVICE_SPECIAL_USE` | Requires `<property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="..."/>` + Play Console declaration |
 | `systemExempted` | `FOREGROUND_SERVICE_SYSTEM_EXEMPTED` | Privileged system apps only |
 
-### 18.3 Geofencing (April 2026 update)
-**Rule:** Geofencing is **no longer** an approved foreground-service use case. Developers must use the **Geofence API** (`GeofencingClient`) instead.
+### 18.3 Geofencing (April 2026 update; deadline Jan 27, 2027)
+**Rule:** Geofencing is **no longer** an approved foreground-service use case (removed in the policy update with a Jan 27, 2027 deadline). Developers must use the **Geofence API** (`GeofencingClient`) instead.
 **Auto-checkable:** Yes – flag FGS with location type that adds/removes geofences in service code instead of using `GeofencingClient`.
 
 ### 18.4 Full-Screen Intents (`USE_FULL_SCREEN_INTENT`)
@@ -940,8 +972,11 @@ A condensed actionable checklist for a static scanner targeting an AAB / APK and
 - [ ] Sensitive data not stored in plaintext `SharedPreferences` (prefer `EncryptedSharedPreferences`).
 - [ ] HTTPS-only network calls (no `http://` hard-coded endpoints to user-data services).
 - [ ] Photo Picker (`PickVisualMedia`) preferred over `READ_MEDIA_IMAGES` when feasible.
-- [ ] Contact Picker preferred over `READ_CONTACTS` when feasible.
-- [ ] No `READ_CALL_LOG` used for missed-call / flash-call phone verification.
+- [ ] Contact Picker preferred over `READ_CONTACTS` when feasible (declaration required for API 37+ from Jan 27, 2027).
+- [ ] No `MANAGE_CONTACTS` unless contact management is core; otherwise `ACTION_INSERT` / `ACTION_EDIT` intents.
+- [ ] No `ACCESS_LOCAL_NETWORK` unless broad LAN access is core; otherwise `NsdManager` / device picker.
+- [ ] `ACCESS_COARSE_LOCATION` instead of `ACCESS_FINE_LOCATION` when precise location isn't core (declaration required from Jan 27, 2027).
+- [ ] No `READ_CALL_LOG` used for missed-call / flash-call phone verification (not permitted from Jan 27, 2027).
 - [ ] Anonymous / random chat flows have an age gate, report + block, and an 18+ target audience.
 - [ ] Data sent to third-party AI APIs disclosed in privacy policy and Data Safety.
 
@@ -949,7 +984,8 @@ A condensed actionable checklist for a static scanner targeting an AAB / APK and
 - [ ] Privacy Policy URL.
 - [ ] Data Safety section completed and matches actual SDK behavior.
 - [ ] Account Deletion URL filled (if app has accounts).
-- [ ] Permissions Declarations for any of: SMS/Call Log, All Files Access, QUERY_ALL_PACKAGES, Accessibility, Health Apps, Photo/Video, Background Location, VPN Service.
+- [ ] Permissions Declarations for any of: SMS/Call Log, All Files Access, QUERY_ALL_PACKAGES, Accessibility, Health Apps, Photo/Video, Background Location, VPN Service, and from 2027 Contacts (API 37+), Precise Location, Local Network (API 37+), Manage Contacts.
+- [ ] Trader status declared (required from November 2026).
 - [ ] Foreground Service Types declaration with feature descriptions and video demos for each type used.
 - [ ] Financial Features Declaration (if applicable).
 - [ ] News Self-Declaration (if news/magazine app; enforced since May 27, 2026).

@@ -1,5 +1,33 @@
 # Changelog
 
+## [0.8.0] / [cli-0.3.0] - 2026-11-23
+
+Policy refresh for Apple's Oct 16, 2026 guideline revision and Google Play's Oct 29, 2026 policy announcement.
+
+### Changed: Apple
+- **2.5.19 (new):** hidden, dormant, or undocumented features moved out of 2.3.1 into their own guideline, framed as the rule against bait-and-switch apps that change after approval. Penalty is removal from the App Store and the Developer Program. New metadata-auditor Check 17 looks for review-detection logic and feature flags gating undisclosed screens.
+- **1.2:** now names AI content creation apps and nonconsensual intimate imagery (including AI-generated). Failing to put safeguards in place, or to fix violations after notice, can count as a Developer Code of Conduct violation. 1.1.4 notes Apple's guidance that "nudification" apps are pornographic material. The privacy auditor now flags AI image generation of real people without a safety filter (HIGH) and nudification (BLOCKER).
+- **Section 5:** apps that facilitate human trafficking or child exploitation are removed and blocked from alternative distribution.
+- **2.3.14 (new)** creative assets, and **3.1.1(a)** music streaming folded into the External Purchase Link entitlement.
+- **2.3.6 age ratings:** Shared Location and Dating and Relationships questions from Nov 16, 2026, due for every app by Jan 12, 2027; dating apps get a minimum 18+. New metadata-auditor Check 18.
+- **Upload gate:** iOS 27 SDK and iPhone Duo screenshots required from April 2027 (INFO until then).
+
+### Changed: Google Play
+- **Phone-call verification via `READ_CALL_LOG`:** corrected. 0.7.0 called it a BLOCKER since Jul 15, 2026; the Oct 29 announcement dates the cutoff to **Jan 27, 2027**. It's HIGH before that date and BLOCKER on or after. SMS User Consent API added as an alternative; government / MNO QoS reporting exception and the backup-restore requirement documented.
+- **Location (mandatory Jan 27, 2027):** minimum scope, the Android location button for one-time requests on API 37+, and a declaration for `ACCESS_FINE_LOCATION`.
+- **Contacts:** `READ_CONTACTS` needs a declaration for API 37+ targets from Jan 27, 2027 (0.7.0 dated this to Apr 2026). New `MANAGE_CONTACTS` restriction (Aug 25, 2027; `ACTION_INSERT` / `ACTION_EDIT` otherwise).
+- **New:** `ACCESS_LOCAL_NETWORK` restricted for API 37+ (Aug 25, 2027), AppFunctions API rules (Apr 14, 2027), eligibility-based subscription discount disclosure (Jan 27, 2027), Payments guidance for AI / agentic purchases, review-process manipulation under Deceptive Behavior, `isAccessibilityTool` clarification, Hong Kong VATP crypto license, Families Self-Certified Ads SDK program reopened.
+- **Play Console reminders:** trader status (November 2026), Japan payments authorization (Dec 1, 2026), app quality memory thresholds (February 2027), Play Age Signals now global. Geofencing FGS removal dated to Jan 27, 2027.
+
+### Added: CLI
+- Dated-policy check for `ACCESS_FINE_LOCATION`, `READ_CONTACTS`, `ACCESS_LOCAL_NETWORK` and `MANAGE_CONTACTS`: INFO before the deadline, MEDIUM after. Target-gated rules (contacts and local network at API 37+, manage contacts at API 38+) only escalate when the resolved targetSdk reaches that level.
+- `READ_CALL_LOG` with phone-call verification code (`flashcall`, `missedcall`, Truecaller verification): HIGH before Jan 27, 2027, BLOCKER from that date. Plain `READ_CALL_LOG` keeps the existing restricted-permission finding only.
+- Deadlines compare against the local calendar day. `scan(root, { now })` pins the date (a bare `YYYY-MM-DD` is a local day, invalid values throw), `scannedAt` follows it, and `--base` runs both scans on one clock so a deadline can't flip mid-diff.
+- Target SDK resolution moved to `src/target-sdk.js`, shared by the metadata and permissions rules. Android permissions resolve once per scan. 6 new tests (40 total).
+
+### Fixed
+- `npm test` ran `node --test test/`, which fails on Node 22 and blocked `prepublishOnly`. It now runs `node --test`, which discovers the test files itself on every supported Node version and platform.
+
 ## [0.7.0] / [cli-0.2.0] - 2026-10-12
 
 Policy refresh against everything Apple and Google shipped between May and October 2026.
