@@ -7,7 +7,7 @@
   <a href="https://cursor.com/marketplace"><img src="https://img.shields.io/badge/Cursor-plugin-0B1A22?labelColor=19C2B5" alt="Cursor plugin"></a>
   <a href="https://developers.openai.com/codex/plugins"><img src="https://img.shields.io/badge/Codex-plugin-0B1A22?labelColor=19C2B5" alt="Codex plugin"></a>
   <a href="packages/cli"><img src="https://img.shields.io/badge/npx-review--ready--cli-0B1A22?labelColor=2FC56A" alt="npx review-ready-cli"></a>
-  <img src="https://img.shields.io/badge/policies-Nov%202026-0B1A22?labelColor=2FC56A" alt="Policies current as of November 2026">
+  <img src="https://img.shields.io/badge/policies-Dec%202026-0B1A22?labelColor=2FC56A" alt="Policies current as of December 2026">
   <img src="https://img.shields.io/badge/license-MIT-0B1A22?labelColor=7FA0AD" alt="MIT license">
 </p>
 
@@ -35,9 +35,10 @@ It's one plugin for **Claude Code**, **Cursor** and **Codex**, plus a no-LLM CLI
 - `targetSdk` below API 36, required for new apps and updates since August 31, 2026
 - `READ_MEDIA_IMAGES` on a one-off photo picker, which pre-review blocks outright
 - Restricted permissions that need a Play Console declaration (SMS, call log, all-files, background location, contacts)
-- `READ_CALL_LOG` used for missed-call phone verification, banned since July 2026
+- `READ_CALL_LOG` used for missed-call phone verification, which Play stops allowing on January 27, 2027
 - Foreground services without a `foregroundServiceType`
 - 16 KB page-size support, 64-bit ABIs, and Data safety mismatches
+- Release builds with R8 turned off, ahead of Play's DEX optimization requirement on February 15, 2027
 
 Built for Expo and React Native first, with full support for native iOS and native Android projects.
 
@@ -131,9 +132,9 @@ Add `review-ready-report.html` to `.gitignore` if you don't want to commit the r
 | Source | Current as of |
 |---|---|
 | Apple App Review Guidelines | October 16, 2026 revision (2.5.19 hidden features, 1.2 AI content and intimate imagery, Section 5), on top of June 8 (4.3 spam rewrite) |
-| Apple upload requirements | Xcode 26 / iOS 26 SDK (Apr 28, 2026), iOS 13 minimum deployment target (Sep 9, 2026), new age ratings (Jan 31, 2026), Shared Location and Dating descriptors (due Jan 12, 2027), iOS 27 SDK (April 2027) |
-| Google Play Developer Policy | October 29, 2026 announcement (location, contacts, local network, AppFunctions, call log verification), on top of July 15 (anonymous chat, developer verification, third-party AI) |
-| Google Play technical | Target API 36 (Aug 31, 2026), 16 KB page sizes (May 1, 2026) |
+| Apple upload requirements | Xcode 26 / iOS 26 SDK (Apr 28, 2026), iOS 13 minimum deployment target (Sep 9, 2026), new age ratings (Jan 31, 2026), Shared Location and Dating descriptors (due Jan 12, 2027), iOS 27 SDK (April 2027), App Replacement and Group Purchases (Dec 14, 2026) |
+| Google Play Developer Policy | December 9, 2026 announcement (government seals, memory and DEX Product Requirements from Feb 15, 2027), October 29 announcement (location, contacts, local network, AppFunctions, call log verification), on top of July 15 (anonymous chat, developer verification, third-party AI) |
+| Google Play technical | Target API 36 (Aug 31, 2026), 16 KB page sizes (May 1, 2026), memory and DEX thresholds (Feb 15, 2027) |
 
 The full knowledge base is in [`rules/ios-guidelines.md`](rules/ios-guidelines.md), [`rules/android-guidelines.md`](rules/android-guidelines.md) and [`rules/expo-rules.md`](rules/expo-rules.md). Changes are logged in the [CHANGELOG](CHANGELOG.md).
 

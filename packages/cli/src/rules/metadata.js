@@ -5,7 +5,8 @@
  *
  * Covers the config-checkable subset: bundle identifiers, version/build numbers,
  * app name, encryption export flag, Sign in with Apple (4.8), Android target SDK,
- * App Transport Security, and the Apple 3.2 business-app signal.
+ * App Transport Security, the Apple 3.2 business-app signal, and R8 shrinking
+ * for Play's DEX optimization requirement.
  *
  * Icon pixel inspection, minimum-functionality judgment, and ambiguous auth
  * (e.g. Supabase used only as a DB) stay in the LLM plugin.
@@ -14,7 +15,7 @@
 const path = require("path");
 const { readText } = require("../parse");
 const M = require("../data/metadata-maps");
-const { resolveTargetSdk } = require("../target-sdk");
+const { resolveTargetSdk, stripGradleComments } = require("../target-sdk");
 
 const CATEGORY = "metadata";
 
@@ -46,6 +47,7 @@ function run(ctx) {
   checkTargetSdk(ctx, add, passed);
   checkAppTransportSecurity(ctx, cfg, add);
   checkBusinessApp(ctx, cfg, add);
+  checkReleaseShrinking(ctx, cfg, add, passed);
 
   return { issues, passed };
 }
@@ -393,6 +395,118 @@ function checkBusinessApp(ctx, cfg, add) {
     title: "App looks like a business/internal app on public distribution",
     description: `Signals (${signals.join(", ")}) suggest a B2B/internal app. Apple 3.2 rejects such apps when submitted to the public App Store.`,
     fix: "Use Custom App or Unlisted App Distribution via Apple Business Manager, or update metadata + add public onboarding if it's genuinely public-facing.",
+    auto_fixable: false,
+  });
+}
+
+// ── Check 19 — R8 shrinking for Play's DEX optimization requirement ──────────────
+const RELEASE_BLOCK_RE = /(?:^|[^\w.])(?:release|getByName\(\s*["']release["']\s*\))\s*\{/g;
+const MINIFY_RE = /\b(?:isM|m)inifyEnabled\s*(?:=\s*)?\(?\s*([A-Za-z_][\w]*)\s*\)?/g;
+
+/** Bodies of every `release { … }` block (buildTypes and signingConfigs alike). */
+function releaseBodies(src) {
+  const bodies = [];
+  for (const m of src.matchAll(RELEASE_BLOCK_RE)) {
+    let depth = 1;
+    let i = m.index + m[0].length;
+    const start = i;
+    for (; i < src.length && depth > 0; i++) {
+      if (src[i] === "{") depth++;
+      else if (src[i] === "}") depth--;
+    }
+    bodies.push(src.slice(start, i - 1));
+  }
+  return bodies;
+}
+
+/** Resolves a minifyEnabled value token to true / false, or null when it can't be read statically. */
+function resolveMinifyToken(token, gradleSrc, props) {
+  if (token === "true") return true;
+  if (token === "false") return false;
+  const decl = gradleSrc.match(new RegExp(`\\b(?:def|val|var)\\s+${token}\\b(?:\\s*:\\s*Boolean)?\\s*=\\s*([^\\n]+)`));
+  if (!decl) return null;
+  const rhs = decl[1].trim();
+  if (/^\(?\s*true\s*\)?$/.test(rhs)) return true;
+  if (/^\(?\s*false\s*\)?$/.test(rhs)) return false;
+  const prop = rhs.match(/findProperty\(\s*["']([\w.]+)["']\s*\)/);
+  if (!prop) return null;
+  const set = props.match(new RegExp(`^\\s*${prop[1].replace(/\./g, "\\.")}\\s*=\\s*(\\w+)\\s*$`, "m"));
+  if (set) return set[1].toLowerCase() === "true";
+  const fallback = rhs.match(/\?:\s*\(?\s*['"]?(true|false)['"]?/);
+  return fallback ? fallback[1] === "true" : false;
+}
+
+/** true / false from android/app gradle files; null when it can't tell. */
+function gradleMinify(gradleSrc, props) {
+  for (const body of releaseBodies(gradleSrc)) {
+    for (const m of body.matchAll(MINIFY_RE)) {
+      const v = resolveMinifyToken(m[1], gradleSrc, props);
+      if (v !== false) return v;
+    }
+  }
+  return false; // minify is off unless the release build type turns it on
+}
+
+/** expo-build-properties: SDK 54 renamed enableProguardInReleaseBuilds (still honoured as a fallback). */
+function pluginMinify(ctx, cfg) {
+  if (!cfg || !Array.isArray(cfg.plugins)) return false;
+  const sdk = ctx.detected.expoSdk ? parseInt(ctx.detected.expoSdk, 10) : NaN;
+  let on = false;
+  for (const p of cfg.plugins) {
+    const a = Array.isArray(p) && p[0] === "expo-build-properties" && p[1] && p[1].android;
+    if (!a) continue;
+    const v = Number.isInteger(sdk) && sdk < 54
+      ? a.enableProguardInReleaseBuilds
+      : a.enableMinifyInReleaseBuilds !== undefined ? a.enableMinifyInReleaseBuilds : a.enableProguardInReleaseBuilds;
+    on = v === true;
+  }
+  return on;
+}
+
+function checkReleaseShrinking(ctx, cfg, add, passed) {
+  if (!(ctx.detected.isExpo || ctx.detected.hasAndroid)) return;
+  const root = ctx.detected.root;
+  let gradleFile = null;
+  let gradleSrc = null;
+  for (const name of ["build.gradle", "build.gradle.kts"]) {
+    const src = readText(path.join(root, "android", "app", name));
+    if (src) {
+      gradleFile = `android/app/${name}`;
+      gradleSrc = stripGradleComments(src);
+      break;
+    }
+  }
+
+  // A committed android/ folder is what gets built; expo-build-properties only applies at prebuild.
+  let on;
+  if (gradleSrc) {
+    on = gradleMinify(gradleSrc, readText(path.join(root, "android", "gradle.properties")) || "");
+  } else {
+    if (!ctx.detected.isExpo || !cfg || ctx.appConfig.dynamic) return;
+    on = pluginMinify(ctx, cfg);
+  }
+  if (on === null) return;
+  if (on) {
+    passed.push("R8 shrinking is enabled for Android release builds");
+    return;
+  }
+
+  const deadline = M.DEX_OPTIMIZATION_DEADLINE;
+  const inForce = ctx.today >= deadline;
+  const sdk = ctx.detected.expoSdk ? parseInt(ctx.detected.expoSdk, 10) : NaN;
+  const pluginKey = Number.isInteger(sdk) && sdk < 54 ? "enableProguardInReleaseBuilds" : "enableMinifyInReleaseBuilds";
+  add({
+    severity: inForce ? "MEDIUM" : "INFO",
+    store: "google",
+    guideline: `Google Play — Product Requirements: DEX code optimization (${deadline})`,
+    file: gradleFile || appFile(ctx),
+    title: `R8 shrinking is off for Android release builds (Play DEX requirement ${inForce ? "applies since" : "applies from"} ${deadline})`,
+    description:
+      "Release builds don't enable minify / R8. Play requires apps with more than 10 MB of DEX code (games: 50 MB) to reach at least 25% optimization, shrinking and obfuscation coverage. " +
+      "Non-compliant apps can lose visibility, get update limits or have new installs paused. Check your DEX size in Play Console → App bundle explorer.",
+    fix: gradleSrc
+      ? `Turn on minifyEnabled (and shrinkResources) in the release build type of ${gradleFile}. If it reads a findProperty flag, as the Expo template does, set that flag to true in android/gradle.properties (or "${pluginKey}": true in expo-build-properties and prebuild again). Add keep rules for reflection-based libraries and test a release build.`
+      : `Set "${pluginKey}": true under android in the expo-build-properties plugin, then test a release build.`,
     auto_fixable: false,
   });
 }

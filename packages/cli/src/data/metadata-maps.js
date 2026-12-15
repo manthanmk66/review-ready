@@ -64,6 +64,10 @@ function minExpoSdkForTarget(target) {
   return null;
 }
 
+// Play Product Requirements (announced Dec 9, 2026): apps with >10 MB of DEX
+// (games >50 MB) need 25% optimization / shrinking / obfuscation coverage.
+const DEX_OPTIMIZATION_DEADLINE = "2027-02-15";
+
 module.exports = {
   PLACEHOLDER_BUNDLE_RE,
   VALID_BUNDLE_RE,
@@ -78,4 +82,5 @@ module.exports = {
   rnToTargetSdk,
   minExpoSdkForTarget,
   MIN_TARGET_SDK,
+  DEX_OPTIMIZATION_DEADLINE,
 };

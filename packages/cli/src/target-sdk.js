@@ -84,4 +84,4 @@ function resolveTargetSdk(ctx) {
   };
 }
 
-module.exports = { resolveTargetSdk };
+module.exports = { resolveTargetSdk, stripGradleComments };

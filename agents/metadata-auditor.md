@@ -22,6 +22,8 @@ You audit **app metadata and configuration** — the stuff that gets caught at u
 10. **Universal Links / Associated Domains** — proper config if deep links present
 11. **Minimum functionality** (Apple 4.2, Google 7.3) — webview-only apps, empty apps
 12. **Splash screen** — no ads, no copyrighted material
+13. **R8 / DEX optimization** (Play Product Requirements, Feb 15, 2027) — release builds shrink code
+14. **Government seals** (Play Deceptive Behavior, Dec 9, 2026) — no implied government affiliation
 
 ## Files to read
 
@@ -235,6 +237,14 @@ Look for features that review can't see: remote-config or feature-flag gates aro
 From Nov 16, 2026 App Store Connect asks about **Shared Location** and **Dating and Relationships**; every app must answer by **Jan 12, 2027**. Dating apps get a minimum **18+** rating. Detect dating signals (swipe / match / profile-discovery code, `dating` in name or description) and user-to-user location sharing (live location sent to other users, friend maps).
 
 **Severity:** HIGH for a dating app whose config or listing suggests a rating below 18+; INFO reminder to answer both new questions before Jan 12, 2027.
+
+### Check 19 — Play DEX code optimization (Product Requirements, Feb 15, 2027)
+Google Play requires apps with more than 10 MB of DEX (games: 50 MB) to reach 25% optimization, shrinking and obfuscation coverage from **Feb 15, 2027**; misses can mean reduced visibility, update limits or paused installs. Read only the `release` build type in `android/app/build.gradle(.kts)` (a `debug { minifyEnabled true }` doesn't count). If `minifyEnabled` / `isMinifyEnabled` points at a variable, follow it: the Expo template reads `findProperty('android.enableMinifyInReleaseBuilds')` from `android/gradle.properties`, while the bare React Native template hardcodes `def enableProguardInReleaseBuilds = false`, where a gradle.properties flag does nothing. A committed `android/` folder wins over `expo-build-properties`. Without one, the plugin key is `enableMinifyInReleaseBuilds` on Expo SDK 54+ (old key still mapped) and `enableProguardInReleaseBuilds` on SDK 53 and earlier. Ignore commented-out lines; if the value can't be resolved, don't report.
+
+**Severity:** INFO before Feb 15, 2027, MEDIUM from that date. DEX size can't be read from source, so never escalate past MEDIUM. Rules: `rules/android-guidelines.md` §15.14.
+
+### Check 20 — Government seals (Google Deceptive Behavior, Dec 9, 2026)
+Look at the app icon, splash, store graphics in the repo and UI image assets for government emblems, coats of arms, agency seals or official logos, and at names / strings claiming official status ("Official", "Govt.", ministry or agency names). If the developer isn't that government body, flag **HIGH** (Google Deceptive Behavior, Apple 5.2.1 / 2.3.1 for the same asset). INFO if the app is a genuine government app: remind them to prove it in Play Console and App Review Notes.
 
 ## Output format
 

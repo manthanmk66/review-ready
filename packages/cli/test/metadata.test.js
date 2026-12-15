@@ -238,3 +238,85 @@ test("clean Expo app → no metadata blockers, has passed checks", () => {
   assert.strictEqual(r.counts.BLOCKER, 0, JSON.stringify(r.issues, null, 2));
   assert.ok(r.passed.length >= 3);
 });
+
+const dex = (r) => r.issues.find((i) => i.title.startsWith("R8 shrinking is off"));
+const dexApp = (extra = {}) => ({
+  expo: { name: "X", version: "1.0.0", ios: { bundleIdentifier: "com.acme.x" }, android: { package: "com.acme.x" }, ...extra },
+});
+
+test("R8 off in Expo managed app → INFO before Feb 15, 2027, MEDIUM from it", () => {
+  const dir = makeProject("dex-expo-off", {
+    "package.json": { name: "x", dependencies: { expo: "54.0.0" } },
+    "app.json": dexApp(),
+  });
+  assert.strictEqual(dex(scan(dir, { category: "metadata", now: "2027-02-14" })).severity, "INFO");
+  assert.strictEqual(dex(scan(dir, { category: "metadata", now: "2027-02-15" })).severity, "MEDIUM");
+});
+
+test("R8 via expo-build-properties: key depends on Expo SDK", () => {
+  const cases = [
+    ["54.0.0", "enableMinifyInReleaseBuilds", true],
+    ["54.0.0", "enableProguardInReleaseBuilds", true], // deprecated, still mapped in SDK 54
+    ["53.0.0", "enableProguardInReleaseBuilds", true],
+    ["53.0.0", "enableMinifyInReleaseBuilds", false], // unknown key before SDK 54
+  ];
+  for (const [expo, key, on] of cases) {
+    const dir = makeProject(`dex-plugin-${expo}-${key}`, {
+      "package.json": { name: "x", dependencies: { expo } },
+      "app.json": dexApp({ plugins: [["expo-build-properties", { android: { [key]: true } }]] }),
+    });
+    const r = scan(dir, { category: "metadata", now: "2027-03-01" });
+    assert.strictEqual(!dex(r), on, `${expo} ${key}`);
+  }
+});
+
+const r8 = (name, files) => dex(scan(makeProject(name, { "package.json": { name: "x", dependencies: { "react-native": "0.81.0" } }, ...files }), { category: "metadata", now: "2027-03-01" }));
+const expoTemplate =
+  "def enableMinifyInReleaseBuilds = (findProperty('android.enableMinifyInReleaseBuilds') ?: false).toBoolean()\n" +
+  "android {\n  signingConfigs { release { storeFile file('x') } }\n  buildTypes {\n    debug { signingConfig signingConfigs.debug }\n" +
+  "    release {\n      // minifyEnabled true\n      minifyEnabled enableMinifyInReleaseBuilds\n    }\n  }\n}\n";
+
+test("R8 in gradle: follows the release flag through findProperty to gradle.properties", () => {
+  assert.ok(r8("dex-tpl-off", { "android/app/build.gradle": expoTemplate }), "comment and default false → off");
+  assert.ok(r8("dex-tpl-false", { "android/app/build.gradle": expoTemplate, "android/gradle.properties": "android.enableMinifyInReleaseBuilds=false\n" }));
+  assert.strictEqual(r8("dex-tpl-on", { "android/app/build.gradle": expoTemplate, "android/gradle.properties": "android.enableMinifyInReleaseBuilds=true\n" }), undefined);
+});
+
+test("R8 in gradle: only the release build type counts, and unread flags don't pass", () => {
+  assert.ok(r8("dex-debug-only", { "android/app/build.gradle": "android { buildTypes { debug { minifyEnabled true }\n release { minifyEnabled false } } }\n" }));
+  const rn = "def enableProguardInReleaseBuilds = false\nandroid { buildTypes { release { minifyEnabled enableProguardInReleaseBuilds } } }\n";
+  assert.ok(r8("dex-rn-hardcoded", { "android/app/build.gradle": rn, "android/gradle.properties": "android.enableProguardInReleaseBuilds=true\n" }));
+  assert.strictEqual(r8("dex-rn-on", { "android/app/build.gradle": rn.replace("= false", "= true") }), undefined);
+});
+
+test("R8 in gradle: method-call and Kotlin syntax are read as on", () => {
+  assert.strictEqual(r8("dex-groovy-call", { "android/app/build.gradle": "android { buildTypes { release { minifyEnabled(true) } } }\n" }), undefined);
+  assert.strictEqual(r8("dex-kts", { "android/app/build.gradle.kts": 'android { buildTypes { getByName("release") { isMinifyEnabled = true } } }\n' }), undefined);
+  assert.strictEqual(r8("dex-kts-val", { "android/app/build.gradle.kts": "val shrink: Boolean = true\nandroid { buildTypes { release { isMinifyEnabled = shrink } } }\n" }), undefined);
+});
+
+test("R8: committed android/ wins over expo-build-properties", () => {
+  const dir = makeProject("dex-plugin-vs-gradle", {
+    "package.json": { name: "x", dependencies: { expo: "54.0.0" } },
+    "app.json": dexApp({ plugins: [["expo-build-properties", { android: { enableMinifyInReleaseBuilds: true } }]] }),
+    "android/app/build.gradle": expoTemplate,
+  });
+  assert.ok(dex(scan(dir, { category: "metadata", now: "2027-03-01" })));
+});
+
+test("R8: unresolvable release flag → no finding either way", () => {
+  const r = scan(makeProject("dex-unknown", {
+    "package.json": { name: "x" },
+    "android/app/build.gradle": "android { buildTypes { release { minifyEnabled rootProject.ext.shrink } } }\n",
+  }), { category: "metadata", now: "2027-03-01" });
+  assert.strictEqual(dex(r), undefined);
+  assert.ok(!r.passed.some((p) => p.includes("R8")));
+});
+
+test("dynamic app.config without android/ → R8 not judged", () => {
+  const dir = makeProject("dex-dynamic", {
+    "package.json": { name: "x", dependencies: { expo: "54.0.0" } },
+    "app.config.js": "module.exports = { name: 'X' };",
+  });
+  assert.strictEqual(dex(scan(dir, { category: "metadata", now: "2027-03-01" })), undefined);
+});

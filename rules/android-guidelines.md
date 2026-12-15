@@ -2,7 +2,7 @@
 
 > Structured reference for static-scanner-based policy compliance checking of Android apps.
 > Compiled from Google's Developer Policy Center, Play Console Help, and developer.android.com.
-> Reflects policies in effect as of **November 2026**, including the **October 29, 2026**, **July 15, 2026** and **April 15, 2026** policy announcements, the **August 31, 2026** target API bump, and **January 28, 2026** Health enforcement.
+> Reflects policies in effect as of **December 2026**, including the **December 9, 2026**, **October 29, 2026**, **July 15, 2026** and **April 15, 2026** policy announcements, the **August 31, 2026** target API bump, and **January 28, 2026** Health enforcement.
 >
 > NOTE: Several Google Play / Play Console URLs are gated and could not be fetched directly during compilation. Where direct fetch was blocked, sourced content was reconstructed from official Google help-article excerpts surfaced through search. Always link the Play Console policy page in user-facing reports rather than relying on this document as the canonical source.
 
@@ -205,6 +205,7 @@
 - Strings advertising impossible features ("X-ray vision", "see through clothes", "real lie detector").
 - `Activity` icons that change at runtime (`PackageManager.setComponentEnabledSetting` on launcher aliases) — disguises app icon.
 - Multiple `<activity-alias>` entries with different icons/labels.
+- (Dec 9, 2026 clarification) Government seals are named as prohibited deceptive items: agency emblems, coats of arms or official seals in the icon, splash screen, store graphics or UI that imply government affiliation or endorsement the app doesn't have. Ties in with §2 Impersonation and the Government apps rules.
 - (Oct 29, 2026 clarification) Behavior that manipulates the app review process: code that detects reviewers or review devices and hides features, server flags that switch on undisclosed functionality after approval.
 **Common rejection example:** Antivirus app simulates a virus scan with a hardcoded "infected" result.
 **Fix:** Remove deceptive UX; align claims with actual behavior.
@@ -776,7 +777,7 @@ Cross-reference [Section 18](#18-foreground-services).
 **Auto-checkable:** Yes – cross-reference declared permissions with actual API call graph.
 
 ### 15.11 ProGuard / R8 obfuscation
-**Rule:** Not required, but heavily obfuscated APKs without source mapping uploaded may delay review. `mappingFile` upload required for crash de-obfuscation.
+**Rule:** Upload the R8 mapping file so crashes de-obfuscate in Android vitals. From **Feb 15, 2027** shrinking is effectively required for larger apps: see §15.14 DEX code optimization.
 
 ### 15.12 Android Developer Verification & App Registration (July 15, 2026 update)
 **Rule:** Every app you distribute on Play must be **registered in Play Console** under a verified developer identity. Unregistered apps risk **global removal** from Google Play. From **Sep 30, 2026**, apps installed on certified Android devices in Brazil, Indonesia, Singapore and Thailand (including sideloaded and third-party-store installs) must come from a verified developer; global rollout follows in 2027.
@@ -785,8 +786,8 @@ Cross-reference [Section 18](#18-foreground-services).
 
 ### 15.12a Other Play Console requirements (Oct 29, 2026 reminders)
 - **Trader status:** from November 2026 every developer must declare trader status in Play Console under the new Console requirements.
-- **Japan payments:** developers selling into or out of Japan must complete payments authorization by **Dec 1, 2026** or "your payments will be held globally."
-- **App quality:** new memory and code-optimization quality thresholds have a **February 2027** compliance deadline.
+- **Japan payments:** developers selling into or out of Japan had to complete payments authorization by **Dec 1, 2026**; without it "your payments will be held globally." The deadline has passed, so a missing authorization is holding payouts now.
+- **App quality:** memory and DEX code-optimization Product Requirements apply from **Feb 15, 2027**; details in §15.14.
 - **Play Age Signals API** is now available globally; use it alongside 1.14 / age-restricted features.
 **Auto-checkable:** No (Play Console state). Surface as INFO in reports.
 
@@ -794,6 +795,31 @@ Cross-reference [Section 18](#18-foreground-services).
 **Rule:** Unrated apps are not allowed on Google Play. Complete the IARC content rating questionnaire for every app and re-answer it when features change (e.g. adding chat, UGC, AI generation, gambling mechanics).
 **Auto-checkable:** No (Play Console state).
 
+
+### 15.14 Product Requirements: memory and DEX code optimization (Dec 9, 2026; deadline Feb 15, 2027)
+**Rule:** From **Feb 15, 2027**, apps and games that miss these thresholds "may face new enforcement actions affecting their visibility or publishing capabilities on Google Play, including reduced visibility, update limits, or paused new installs." Developers are notified by email and can appeal.
+
+**Memory usage.** Dynamic memory (anonymous RSS + swap) and bitmap memory must stay under the daily P90 thresholds in Android vitals, evaluated over a rolling 7 days, on mobile and tablet. Metrics are reported on Android 16+; Google evaluates every app version it has data for.
+
+| Device RAM tier (total memory) | Apps: foreground / perceptible services / background | Games: foreground / perceptible services / background |
+|---|---|---|
+| under 4 GB (< 3200 MB) | not evaluated | not evaluated |
+| 4 GB (3200-4800 MB) | 2 GB / 1 GB / 1 GB | 2.25 / 2.0 / 2.0 GB |
+| 6 GB (4800-6800 MB) | 2.25 / 1.25 / 1.25 GB | 2.75 / 2.5 / 2.5 GB |
+| 8 GB (6800-9216 MB) | 2.25 / 1.5 / 1.5 GB | 3.5 / 2.75 / 2.75 GB |
+| 12 GB (9216-14336 MB) | 3.25 / 1.75 / 1.75 GB | 4 / 3.2 / 3.2 GB |
+| 16 GB (14336-18432 MB) | 4.25 / 2 / 2 GB | 5 / 3.5 / 3.5 GB |
+| above 18432 MB | not evaluated | not evaluated |
+
+Cached processes have no RSS limit. Bitmap memory (P90): 200 MB for perceptible services and background, 400 MB cached, no limit in the foreground. Apps vs games is taken from the Play Console store category; switching category to get the looser game limits breaks the Metadata policy.
+
+**DEX code optimization.** Apps with **more than 10 MB of DEX** (games: more than 50 MB) need at least **25%** coverage on each of optimization, shrinking and obfuscation, on all form factors. Google only scores the metrics a build makes available. Check per bundle in Play Console → App bundle explorer.
+
+**Auto-checkable:** Partial. DEX: yes. Read only the `release` build type in `android/app/build.gradle(.kts)`; when `minifyEnabled` points at a variable, follow it (the Expo template reads `findProperty('android.enableMinifyInReleaseBuilds')` from `gradle.properties`; the bare React Native template hardcodes `def enableProguardInReleaseBuilds = false`, so a gradle.properties flag does nothing there). Without an `android/` folder, read `expo-build-properties`: `enableMinifyInReleaseBuilds` from Expo SDK 54 (the old key is still mapped), `enableProguardInReleaseBuilds` on SDK 53 and earlier. A committed `android/` folder wins over the plugin. Memory: no, it's runtime data from Android vitals.
+**What to check:**
+- R8 off in release builds → INFO before Feb 15, 2027, MEDIUM after (DEX size isn't knowable from source).
+- Memory risk patterns: full-resolution images decoded into memory (no `resizeMode` / downsampling, huge `Image` lists without recycling), bitmaps and caches kept alive while backgrounded, leaked listeners or timers. Flag as LOW, or MEDIUM for an unbounded list of full-resolution images, with a pointer to the Memory section of Android vitals.
+**Fix:** Enable R8 (`minifyEnabled true` + `shrinkResources true`, or the Expo build property), add keep rules for reflection-based libraries and test a release build. For memory, profile with Android Studio, free bitmaps in `onTrimMemory` / when the UI is hidden, and use lifecycle-aware components to avoid leaks.
 ---
 
 ## 16. Account Deletion
@@ -949,7 +975,8 @@ A condensed actionable checklist for a static scanner targeting an AAB / APK and
 - [ ] `com.android.billingclient:billing` ≥ 6.x present if app sells digital content.
 - [ ] AdMob / ad SDK present + COPPA flags set if Families.
 - [ ] Play Integrity API integrated if app handles sensitive transactions.
-- [ ] R8 + mapping file upload step configured.
+- [ ] R8 enabled for release builds (DEX requirement from Feb 15, 2027) + mapping file upload step configured.
+- [ ] Android vitals Memory section under the P90 thresholds before Feb 15, 2027.
 
 ### C. Resources
 - [ ] Store icon 512×512 PNG no transparency (in fastlane / store-listing directory).

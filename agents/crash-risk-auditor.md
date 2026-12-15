@@ -32,6 +32,7 @@ You audit **stability and quality** — the issues that cause reviewers to crash
    - Missing timeouts on network calls
    - No offline handling
 9. **OTA update / EAS Update misuse** (Apple 3.3.1, 4.7) — substantive functionality change via OTA
+10. **Memory risk** (Play Product Requirements, Feb 15, 2027) — patterns that push P90 memory over the Android vitals thresholds
 
 ## Files to read
 
@@ -173,6 +174,11 @@ Recommend setup (not a rejection but quality signal).
 Grep for `// TODO`, `// FIXME`, `Lorem ipsum`, `"Placeholder"`, `"Coming soon"` in production paths.
 
 **Severity:** HIGH if screens visibly say "Coming Soon" (Apple 2.1)
+
+### Check 18 — Memory risk (Google Play Product Requirements, Feb 15, 2027)
+From Feb 15, 2027 Play limits P90 memory (anonymous RSS + swap, and bitmap memory) per device RAM tier; apps over the limit can lose visibility or have installs paused. Thresholds are in `rules/android-guidelines.md` §15.14. You can't measure memory from source, so look for the usual causes: large remote images rendered without a size or resize (`Image` / `expo-image` with full-res URLs in lists), long lists built with `ScrollView` + `map` instead of `FlatList` / `FlashList`, image or data caches with no eviction, listeners, intervals or subscriptions not cleaned up in effect cleanups, and native code that ignores `onTrimMemory`.
+
+**Severity:** LOW per pattern (MEDIUM for an unbounded list of full-res images). Always add one INFO: check Play Console → Android vitals → Memory before Feb 15, 2027.
 
 ## Output format
 

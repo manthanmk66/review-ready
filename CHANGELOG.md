@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.9.0] / [cli-0.4.0] - 2026-12-15
+
+Policy refresh for Google Play's Dec 9, 2026 announcement and Apple's App Store Connect changes from Nov 17 to Dec 14, 2026. Apple's guideline text hasn't changed since Oct 16. Every date added in 0.8.0 was checked against Google's Policy Deadlines table and still holds.
+
+### Changed: Google Play
+- **Product Requirements (new, Feb 15, 2027):** memory and DEX code optimization. P90 anonymous RSS + swap must stay under per-RAM-tier limits (apps 2 GB foreground on 4 GB devices up to 4.25 GB on 16 GB; games higher), bitmap memory under 200 MB in background and perceptible services and 400 MB cached. Apps with more than 10 MB of DEX (games 50 MB) need 25% optimization, shrinking and obfuscation coverage. Misses can mean reduced visibility, update limits or paused installs. Full table in `rules/android-guidelines.md` §15.14.
+- **Deceptive Behavior:** government seals are now a named example of prohibited deceptive items.
+- **Japan payments authorization** (Dec 1, 2026) has passed, so it's described as enforced, with payouts held.
+- metadata-auditor Check 19 (R8 / DEX) and Check 20 (government seals); crash-risk-auditor Check 18 (memory risk patterns plus an Android vitals reminder).
+
+### Changed: Apple
+- **App Replacement (Dec 14):** iOS / iPadOS 27.2 lets a new app replace an old one through the `com.apple.developer.superseded-application-identifiers` entitlement. Noted under 4.3 as the alternative to two near-identical live apps.
+- **Group Purchases (Dec 14):** multiseat subscriptions are on by default; paywalls that show seat pricing must disclose it under 3.1.2(c).
+- **California tax (Jan 1, 2027)** on SaaS, software, dating and boosting categories, and the new SaaS tax attribute. INFO only.
+
+### Added: CLI
+- R8 shrinking check (metadata Check 19). It reads only the `release` build type and follows `minifyEnabled` through `def` / `val` flags and `findProperty` to `gradle.properties`, so a debug-only `minifyEnabled true` or a gradle.properties flag the template never reads doesn't count as on. A committed `android/` folder wins over the plugin, and the plugin key follows the Expo SDK (`enableMinifyInReleaseBuilds` from SDK 54, `enableProguardInReleaseBuilds` before). Commented-out lines don't count; an unresolvable flag produces no finding. INFO before Feb 15, 2027 and MEDIUM from that date, never higher, since DEX size can't be read from source. 8 new tests (48 total).
+
+### Fixed
+- README said `READ_CALL_LOG` phone verification was banned since July 2026. The cutoff is Jan 27, 2027, as 0.8.0 already corrected in the rules.
+
 ## [0.8.0] / [cli-0.3.0] - 2026-11-23
 
 Policy refresh for Apple's Oct 16, 2026 guideline revision and Google Play's Oct 29, 2026 policy announcement.

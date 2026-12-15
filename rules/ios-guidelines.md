@@ -1,7 +1,7 @@
 # Apple App Store Review Guidelines — Plugin Knowledge Base
 
 **Source:** https://developer.apple.com/app-store/review/guidelines/
-**Captured:** 2026-05-19 · **Revised:** 2026-11-23 (Feb 6, Jun 8 + Oct 16, 2026 guideline updates, Xcode 26 SDK gate, iOS 27 SDK gate for Apr 2027, age rating descriptors)
+**Captured:** 2026-05-19 · **Revised:** 2026-12-15 (Feb 6, Jun 8 + Oct 16, 2026 guideline updates, Xcode 26 SDK gate, iOS 27 SDK gate for Apr 2027, age rating descriptors, Nov-Dec 2026 App Store Connect changes). The Oct 16, 2026 revision is still the latest guideline text as of Dec 15, 2026.
 **Purpose:** Structured reference for a Claude Code plugin that scans iOS/macOS apps for App Store compliance issues.
 
 For each guideline:
@@ -553,6 +553,8 @@ For each guideline:
 - Privacy Policy link.
 **Common rejection example:** Paywall missing renewal/cancellation disclosure.
 **Fix:** Add full disclosure block + ToS/Privacy links.
+**Group Purchases (Dec 14, 2026):** auto-renewable subscriptions can be sold as multiple seats in one purchase, with a per-seat price or up to five volume tiers. Multiseat is **on by default** in App Store Connect unless the developer turned it off. Showing group pricing in the app needs the StoreKit 2 multiseat APIs (Xcode 27.3+). If the paywall shows seat counts or "per seat" pricing, the 3.1.2(c) disclosure must cover the seat price, total and renewal; if the app can't handle shared seats, turn multiseat off for those products. INFO only.
+**Tax note (Nov 17, 2026):** from **Jan 1, 2027** California sales and use tax applies to SaaS, App Store Software, Software Training Material, Dating and Boosting. US prices show before tax, so customer totals may rise while proceeds don't change. Review the new SaaS tax attribute under Pricing and Availability. INFO only.
 
 ### 3.1.3 Other Purchase Methods (intro)
 **Rule:** The listed apps may use non-IAP. Cannot encourage non-IAP purchasing inside the app except on US storefront and per 3.1.1(a)/3.1.3(a). Out-of-app communications about other purchase methods allowed.
@@ -705,6 +707,7 @@ For each guideline:
 - Existing live apps in those categories with no update in a long time → INFO: risk of removal under the new "not updated / do not attract customers" clause.
 **Common rejection example:** Template-built wallpaper or soundboard app; city-specific clones of one app.
 **Fix:** Merge variants into one app; for saturated categories, ship a clear differentiator and explain it in Review Notes; keep live apps updated.
+**App Replacement (Dec 14, 2026):** from iOS / iPadOS 27.2 a new app can replace an old one and migrate its users, if both are on the same developer account, have "substantively the same primary purpose and functionality", and the new app carries the `com.apple.developer.superseded-application-identifiers` entitlement (granted through an App Replacement Request). If a project has that entitlement, check the old app's purpose matches; if a rewrite ships as a second listing without it, suggest App Replacement instead of keeping two near-identical apps live under 4.3(a).
 
 ## 4.4 Extensions
 **Rule:** Extensions must comply with App Extension Programming Guide / Safari extensions docs. Should include functionality (help, settings). Marketing must accurately disclose extensions. Extensions may not include marketing/ads/IAP.
