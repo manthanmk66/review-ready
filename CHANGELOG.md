@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.9.1] / [cli-0.4.1] - 2026-12-18
+
+### Changed: HTML report
+- Redesigned `review-ready-report.html` to match the site. The verdict and score sit in one panel with a thin meter. Severity counts are a single strip that links to each section, and findings use tinted severity labels instead of coloured side stripes and solid colour blocks. Store labels read "App Store" and "Google Play". Emoji are gone; icons are inline SVG.
+- The manual steps are real checkboxes, and the App Store list now includes the Shared Location and Dating age rating questions.
+- The plugin's `scripts/render-report.js` now calls the CLI's renderer instead of keeping its own copy, so the plugin and `review-ready --html` produce the same report. The plugin report gains the 0–100 score, computed with the CLI's weights when the findings don't include one.
+- Still one offline file: inline CSS and SVG, system fonts, no network requests. Prints cleanly and fits a 320 px screen.
+- README screenshot updated. 1 new test (49 total) covers HTML escaping, the score being optional, and no emoji in the output.
+
 ## [0.9.0] / [cli-0.4.0] - 2026-12-15
 
 Policy refresh for Google Play's Dec 9, 2026 announcement and Apple's App Store Connect changes from Nov 17 to Dec 14, 2026. Apple's guideline text hasn't changed since Oct 16. Every date added in 0.8.0 was checked against Google's Policy Deadlines table and still holds.

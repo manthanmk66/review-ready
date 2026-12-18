@@ -90,7 +90,8 @@ GitHub-flavoured markdown, so use **emoji as severity colour**, a **summary
 table**, and a **block-char severity bar** — not plain headers. This is the
 instant view; the full visual report opens in the browser in Step 3.5.
 
-Use the same severity emoji everywhere so the CLI and HTML always agree:
+Use these severity markers in the chat summary (the HTML report uses its own
+tinted labels instead of emoji):
 🛑 BLOCKER · ⚠️ HIGH · 📋 MEDIUM · 💡 LOW · ℹ️ INFO · ✅ Passed.
 
 Output this exact structure:
@@ -135,11 +136,12 @@ Build the `████░░░░` bar from the share of BLOCKER+HIGH issues o
 (round to nearest 10%). Keep BLOCKER and HIGH issues fully expanded; MEDIUM/LOW/
 INFO can be one-liners.
 
-## Step 3.5 — Open the colourful HTML report
+## Step 3.5 — Open the HTML report
 
-Generate a self-contained **Dashboard** HTML report and open it in the user's
-browser instantly. The plugin ships a zero-dependency Node generator at
-`${CLAUDE_PLUGIN_ROOT}/scripts/render-report.js`.
+Generate a self-contained HTML report and open it in the user's browser. The
+plugin ships a zero-dependency Node generator at
+`${CLAUDE_PLUGIN_ROOT}/scripts/render-report.js`; it uses the same renderer as
+the CLI's `--html`, and fills in the 0–100 score if the findings don't have one.
 
 1. Write the aggregated findings to a temp JSON file using the generator's
    schema (see top of `render-report.js`):
@@ -176,7 +178,7 @@ browser instantly. The plugin ships a zero-dependency Node generator at
      printed path is the fallback (the file is fully self-contained, so the user
      can open it manually anytime).
 
-4. Confirm in chat: tell the user the colourful report just opened in their
+4. Confirm in chat: tell the user the report just opened in their
    browser and that `review-ready-report.html` was saved to the project root
    (mention they can re-open it anytime). Suggest adding it to `.gitignore` if
    they don't want to commit it.

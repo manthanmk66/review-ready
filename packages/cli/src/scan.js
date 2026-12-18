@@ -20,7 +20,7 @@ const RULES = {
 
 // Score weights — blockers dominate, info is free. Mirrors the report's
 // severity model and react-doctor's "errors weigh more than warnings".
-const SCORE_WEIGHT = { BLOCKER: 25, HIGH: 10, MEDIUM: 4, LOW: 1, INFO: 0 };
+const { SCORE_WEIGHT, computeScore } = require("./score");
 
 function buildContext(detected, today) {
   const appConfig = parse.readAppConfig(detected);
@@ -68,12 +68,6 @@ function resolveNow(now) {
   }
   if (isNaN(at)) throw new TypeError(`invalid "now" date: ${String(now)}`);
   return { at, today: `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}` };
-}
-
-function computeScore(counts) {
-  let penalty = 0;
-  for (const sev of Object.keys(SCORE_WEIGHT)) penalty += (counts[sev] || 0) * SCORE_WEIGHT[sev];
-  return Math.max(0, Math.min(100, 100 - penalty));
 }
 
 /**

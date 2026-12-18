@@ -115,7 +115,7 @@ function main() {
   }
 
   if (opts.html) {
-    const out = writeHtmlReport(result, opts.dir);
+    const out = writeHtmlReport(result, opts.dir, { source: "cli", version: require("../package.json").version });
     if (!opts.json) process.stdout.write("\nHTML report: " + out + "\n");
   }
 

@@ -155,7 +155,24 @@ test("renderers produce output without throwing", () => {
   assert.match(term, /score/);
   const html = buildReport(r);
   assert.match(html, /<!DOCTYPE html>/);
-  assert.match(html, /Score/);
+  assert.match(html, /Readiness score \d+ out of 100/);
+  assert.doesNotMatch(html, /\p{Extended_Pictographic}/u, "no emoji in the HTML report");
+});
+
+test("HTML report escapes findings, omits the score when absent, and shows the verdict", () => {
+  const html = buildReport({
+    project: "<script>x</script>",
+    issues: [{ severity: "bogus", title: "a & b", file: "app.json", line: 3 }],
+    passed: [],
+  });
+  assert.doesNotMatch(html, /<script>x/);
+  assert.match(html, /&lt;script&gt;x/);
+  assert.match(html, /a &amp; b/);
+  assert.doesNotMatch(html, /Readiness score/);
+  assert.match(html, /Ready to submit/); // unknown severity counts as INFO, not a blocker
+  const blocked = buildReport({ issues: [{ severity: "BLOCKER", title: "t" }], score: 75 });
+  assert.match(blocked, /Not ready/);
+  assert.match(blocked, /Readiness score 75 out of 100/);
 });
 
 // ── Dated Play policies (Oct 29, 2026 announcement) ─────────────────────────────
